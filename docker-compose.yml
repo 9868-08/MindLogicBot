@@ -1,0 +1,22 @@
+version: "3.8"
+
+services:
+  bot:
+    container_name: telegram_bot
+    image: mindmogicbot:0.5
+    restart: unless-stopped
+    environment:
+      - TELEGRAM_BOT_TOKEN = ${TELEGRAM_BOT_TOKEN}
+      - FOLDER_ID = ${FOLDER_ID}
+      - IAM_TOKEN = ${IAM_TOKEN}
+    volumes:
+#      - ./bot/main_gigachat.py:/app/bot.py
+      - ./bot/main_YandexGPT.py:/app/bot.py
+      - ./bot/anon.txt:/app/anon.txt
+      - ./bot/prompt.txt:/app/prompt.txt
+      - ./bot/dinky-service.key:/app/dinky-service.key
+      - ./bot/users.json:/app/users.json
+    env_file:
+      - .env
+
+
