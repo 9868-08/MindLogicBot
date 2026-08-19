@@ -189,7 +189,7 @@ async def stats(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 # 🚀 Запуск бота
 def main():
-    TELEGRAM_BOT_TOKEN = "8138301537:AAGnXmIN2m0oEiqDLZa5PoRrYqXR7oI6UCk"
+    TELEGRAM_BOT_TOKEN = "<>"
     if not TELEGRAM_BOT_TOKEN:
         raise ValueError("TELEGRAM_BOT_TOKEN не установлен")
 
