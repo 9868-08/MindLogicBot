@@ -14,6 +14,7 @@ services:
       - ./bot/main_YandexGPT.py:/app/bot.py
       - ./bot/anon.txt:/app/anon.txt
       - ./bot/prompt.txt:/app/prompt.txt
+      - ./bot/commands.json:/app/commands.json
       - ./bot/dinky-service.key:/app/dinky-service.key
       - ./bot/users.json:/app/users.json
     env_file:
