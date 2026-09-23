@@ -143,23 +143,18 @@ iam_manager = IAMTokenManager(KEY_PATH)
 async def get_yandexgpt_response(question: str, user_id: int, command_context: str = None) -> str:
     session_data = get_or_create_session(user_id, "Unknown")
     
-    # Если это команда, используем command_context вместо вопроса пользователя
     if command_context:
         actual_question = command_context
-        # Не добавляем вопрос в историю для команд, но ответ добавим
     else:
         actual_question = question
         session_data["history"].append({"role": "user", "text": question})
     
-    # Ограничиваем историю
     if len(session_data["history"]) > 10:
         session_data["history"] = session_data["history"][-10:]
     
     try:
         iam_token = await iam_manager.get_token()
         messages = [{"role": "system", "text": INTRO_PROMPT}] + session_data["history"]
-        
-        # Добавляем актуальный вопрос (от пользователя или команды)
         messages.append({"role": "user", "text": actual_question})
         
         payload = {
@@ -192,7 +187,6 @@ async def get_yandexgpt_response(question: str, user_id: int, command_context: s
                     full_response = result["result"]["alternatives"][0]["message"]["text"].strip()
                     usage = result["result"].get("usage", {})
                     
-                    # ИСПРАВЛЕНИЕ: Явное приведение к int, так как API иногда отдает строки
                     input_tokens = int(usage.get("inputTextTokens", 0))
                     completion_tokens = int(usage.get("completionTokens", 0))
                     total_new_tokens = input_tokens + completion_tokens
@@ -207,16 +201,13 @@ async def get_yandexgpt_response(question: str, user_id: int, command_context: s
                 
                 logging.debug(f"[{user_id}] Полный ответ модели:\n{full_response}")
                 
-                # Парсинг финального ответа
                 match = re.search(r'(?:\[?\s*Финальный ответ\s*\]?:?\s*)(.*)', full_response, re.IGNORECASE | re.DOTALL)
                 if match:
                     final_answer = match.group(1).strip()
                 else:
                     final_answer = full_response
                 
-                # Добавляем ответ в историю (для команд и обычных вопросов)
                 session_data["history"].append({"role": "assistant", "text": final_answer})
-                
                 return final_answer
     except Exception as e:
         logging.error(f"[{user_id}] Исключение при запросе к YandexGPT: {e}")
@@ -235,6 +226,9 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(greeting)
 
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    # ИСПРАВЛЕНО: строка теперь полная и корректно закрыта
+    logging.info(f"📩 ПОЛУЧЕНО СООБЩЕНИЕ от {update.message.from_user.id}: '{update.message.text}'")
+    
     user = update.message.from_user
     user_id = user.id
     user_name = user.first_name or user.username or "Пользователь"
@@ -271,105 +265,65 @@ async def about(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.message.from_user.id
     user_name = update.message.from_user.first_name or update.message.from_user.username or "Пользователь"
     get_or_create_session(user_id, user_name)
-    
     await context.bot.send_chat_action(chat_id=update.effective_chat.id, action=ChatAction.TYPING)
-    
-    command_data = COMMANDS.get("about", {})
-    prompt = command_data.get("prompt", "Расскажи подробно о Романе")
-    
-    answer = await get_yandexgpt_response("", user_id, command_context=prompt)
-    await update.message.reply_text(answer)
+    prompt = COMMANDS.get("about", {}).get("prompt", "Расскажи подробно о Романе")
+    await update.message.reply_text(await get_yandexgpt_response("", user_id, command_context=prompt))
 
 async def skills(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.message.from_user.id
     user_name = update.message.from_user.first_name or update.message.from_user.username or "Пользователь"
     get_or_create_session(user_id, user_name)
-    
     await context.bot.send_chat_action(chat_id=update.effective_chat.id, action=ChatAction.TYPING)
-    
-    command_data = COMMANDS.get("skills", {})
-    prompt = command_data.get("prompt", "Перечисли технические навыки Романа")
-    
-    answer = await get_yandexgpt_response("", user_id, command_context=prompt)
-    await update.message.reply_text(answer)
+    prompt = COMMANDS.get("skills", {}).get("prompt", "Перечисли технические навыки Романа")
+    await update.message.reply_text(await get_yandexgpt_response("", user_id, command_context=prompt))
 
 async def projects(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.message.from_user.id
     user_name = update.message.from_user.first_name or update.message.from_user.username or "Пользователь"
     get_or_create_session(user_id, user_name)
-    
     await context.bot.send_chat_action(chat_id=update.effective_chat.id, action=ChatAction.TYPING)
-    
-    command_data = COMMANDS.get("projects", {})
-    prompt = command_data.get("prompt", "Расскажи о проектах Романа")
-    
-    answer = await get_yandexgpt_response("", user_id, command_context=prompt)
-    await update.message.reply_text(answer)
+    prompt = COMMANDS.get("projects", {}).get("prompt", "Расскажи о проектах Романа")
+    await update.message.reply_text(await get_yandexgpt_response("", user_id, command_context=prompt))
 
 async def salary(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.message.from_user.id
     user_name = update.message.from_user.first_name or update.message.from_user.username or "Пользователь"
     get_or_create_session(user_id, user_name)
-    
     await context.bot.send_chat_action(chat_id=update.effective_chat.id, action=ChatAction.TYPING)
-    
-    command_data = COMMANDS.get("salary", {})
-    prompt = command_data.get("prompt", "Расскажи об ожиданиях по зарплате Романа")
-    
-    answer = await get_yandexgpt_response("", user_id, command_context=prompt)
-    await update.message.reply_text(answer)
+    prompt = COMMANDS.get("salary", {}).get("prompt", "Расскажи об ожиданиях по зарплате Романа")
+    await update.message.reply_text(await get_yandexgpt_response("", user_id, command_context=prompt))
 
 async def availability(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.message.from_user.id
     user_name = update.message.from_user.first_name or update.message.from_user.username or "Пользователь"
     get_or_create_session(user_id, user_name)
-    
     await context.bot.send_chat_action(chat_id=update.effective_chat.id, action=ChatAction.TYPING)
-    
-    command_data = COMMANDS.get("availability", {})
-    prompt = command_data.get("prompt", "Расскажи о доступности Романа для работы")
-    
-    answer = await get_yandexgpt_response("", user_id, command_context=prompt)
-    await update.message.reply_text(answer)
+    prompt = COMMANDS.get("availability", {}).get("prompt", "Расскажи о доступности Романа для работы")
+    await update.message.reply_text(await get_yandexgpt_response("", user_id, command_context=prompt))
 
 async def experience(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.message.from_user.id
     user_name = update.message.from_user.first_name or update.message.from_user.username or "Пользователь"
     get_or_create_session(user_id, user_name)
-    
     await context.bot.send_chat_action(chat_id=update.effective_chat.id, action=ChatAction.TYPING)
-    
-    command_data = COMMANDS.get("experience", {})
-    prompt = command_data.get("prompt", "Расскажи о профессиональном опыте Романа")
-    
-    answer = await get_yandexgpt_response("", user_id, command_context=prompt)
-    await update.message.reply_text(answer)
+    prompt = COMMANDS.get("experience", {}).get("prompt", "Расскажи о профессиональном опыте Романа")
+    await update.message.reply_text(await get_yandexgpt_response("", user_id, command_context=prompt))
 
 async def contact(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.message.from_user.id
     user_name = update.message.from_user.first_name or update.message.from_user.username or "Пользователь"
     get_or_create_session(user_id, user_name)
-    
     await context.bot.send_chat_action(chat_id=update.effective_chat.id, action=ChatAction.TYPING)
-    
-    command_data = COMMANDS.get("contact", {})
-    prompt = command_data.get("prompt", "Предоставь контактные данные Романа")
-    
-    answer = await get_yandexgpt_response("", user_id, command_context=prompt)
-    await update.message.reply_text(answer)
+    prompt = COMMANDS.get("contact", {}).get("prompt", "Предоставь контактные данные Романа")
+    await update.message.reply_text(await get_yandexgpt_response("", user_id, command_context=prompt))
 
 async def summary(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.message.from_user.id
     user_name = update.message.from_user.first_name or update.message.from_user.username or "Пользователь"
     get_or_create_session(user_id, user_name)
-    
     await context.bot.send_chat_action(chat_id=update.effective_chat.id, action=ChatAction.TYPING)
-    
-    command_data = COMMANDS.get("summary", {})
-    prompt = command_data.get("prompt", "Дай краткое профессиональное резюме Романа")
-    
-    answer = await get_yandexgpt_response("", user_id, command_context=prompt)
-    await update.message.reply_text(answer)
+    prompt = COMMANDS.get("summary", {}).get("prompt", "Дай краткое профессиональное резюме Романа")
+    await update.message.reply_text(await get_yandexgpt_response("", user_id, command_context=prompt))
 
 async def help_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     help_text = (
@@ -397,13 +351,11 @@ def main():
     logging.info("Инициализация бота...")
     app = ApplicationBuilder().token(TELEGRAM_BOT_TOKEN).build()
     
-    # Основные команды
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("stats", stats))
     app.add_handler(CommandHandler("clear", clear_history))
     app.add_handler(CommandHandler("help", help_cmd))
     
-    # Команды меню
     app.add_handler(CommandHandler("about", about))
     app.add_handler(CommandHandler("skills", skills))
     app.add_handler(CommandHandler("projects", projects))
